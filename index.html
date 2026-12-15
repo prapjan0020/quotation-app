@@ -98,6 +98,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 #cmsg button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
 .ft{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .ft button,.ft label.btn{font-size:14px;display:inline-flex;align-items:center;margin:0;color:var(--ink)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;left:0;top:0}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -113,7 +114,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <h1>ใบเสนอราคา</h1>
   <div class="acts">
     <button id="bInstall" type="button" hidden>ติดตั้งแอป</button>
-    <label class="btn" for="fOpen" style="display:inline-flex;align-items:center;margin:0;color:var(--ink);font-size:15px">เปิดไฟล์</label><input id="fOpen" type="file" accept=".pdf,.json,application/pdf,application/json" hidden>
+    <button id="bOpen" type="button">เปิดไฟล์</button><input id="fOpen" class="vh" type="file" tabindex="-1" aria-hidden="true">
     <button id="bNew" type="button">ใบใหม่</button>
     <button id="bSave" type="button">บันทึก</button>
     <button id="bPdf" class="pri" type="button">ดาวน์โหลด PDF</button>
@@ -193,7 +194,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <div class="ft"><button class="pri" type="submit" id="cfSave">เพิ่มเข้าคลัง</button><button type="button" id="cfCancel" hidden>ยกเลิกแก้ไข</button></div>
     </form>
     <div class="ft"><button id="cFromQ" type="button">เก็บรายการในใบนี้เข้าคลัง</button><button id="cExp" type="button">ส่งออก CSV</button>
-      <label class="btn" for="cImp">นำเข้า CSV</label><input id="cImp" type="file" accept=".csv,text/csv" hidden></div>
+      <button id="bImp" type="button">นำเข้า CSV</button><input id="cImp" class="vh" type="file" accept=".csv,text/csv,text/plain" tabindex="-1" aria-hidden="true"></div>
     <p class="hint">คลังเก็บไว้ในเบราว์เซอร์นี้ ใช้ ส่งออก CSV เพื่อสำรองหรือย้ายเครื่อง · ราคาเริ่มต้นเป็นค่ากลางของราคาตลาดที่พบตามเว็บช่างและร้านติดตั้ง (ธ.ค. 2569 ยังไม่รวม VAT) ช่วงราคาแสดงไว้ใต้ชื่อ ปรับให้ตรงกับหน้างานและพื้นที่ของคุณ</p>
   </div>
 </dialog>
@@ -469,11 +470,13 @@ $('#cImp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
 const toB64=str=>{const u=new TextEncoder().encode(str);let b='';for(let i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)};
 const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)};
 const packQuote=()=>{const c=JSON.parse(JSON.stringify(st));c.s.logo='';return JSON.stringify(c)};
+$('#bOpen').addEventListener('click',()=>{msg('เลือกไฟล์ PDF ที่ดาวน์โหลดจากโปรแกรมนี้');$('#fOpen').click()});
+$('#bImp').addEventListener('click',()=>$('#cImp').click());
 $('#fOpen').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   try{const buf=await f.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,64)).trim();let d;
     if(/\.json$/i.test(f.name)||head.startsWith('{'))d=JSON.parse(new TextDecoder().decode(buf));
     else{const m=/QDATA:([A-Za-z0-9+\/=]+)/.exec(new TextDecoder('latin1').decode(buf));
-      if(!m){msg('ไฟล์นี้ไม่มีข้อมูลให้แก้ไข ต้องเป็น PDF ที่สร้างจากโปรแกรมนี้ตั้งแต่เวอร์ชันนี้ขึ้นไป');return}
+      if(!m){msg(/%PDF/.test(head)?'PDF นี้ไม่มีข้อมูลให้แก้ไข: เป็นใบที่ดาวน์โหลดก่อนมีปุ่มเปิดไฟล์ หรือถูกแก้/บันทึกซ้ำด้วยแอปอื่น ลองดาวน์โหลด PDF ใหม่จากโปรแกรมนี้แล้วเปิดอีกครั้ง':'ไฟล์นี้ไม่ใช่ PDF หรือไฟล์ .json จากโปรแกรมนี้');return}
       d=JSON.parse(fromB64(m[1]))}
     if(!d||!Array.isArray(d.items)||!d.s||!d.c)throw 0;
     const keepLogo=st.s.logo,kind=d.s.logoKind;
