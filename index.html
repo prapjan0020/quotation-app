@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>โปรแกรมทำใบเสนอราคา</title>
+<meta name="claude:search" content="โปรแกรมทำใบเสนอราคา (Quotation maker) ภาษาไทย กรอกข้อมูลผู้ขาย ลูกค้า และรายการสินค้า แล้วเห็นตัวอย่างกระดาษ A4 ทันที คำนวณส่วนลด VAT 7% หัก ณ ที่จ่าย และจำนวนเงินตัวอักษรภาษาไทย มีโลโก้ช่างไฟสไตล์ไฮเทคสำเร็จรูปให้เลือกใช้ มีคลังสินค้าและบริการให้เลือกใส่ในใบ ดาวน์โหลดเป็น PDF ได้ และเปิด PDF กลับมาแก้ไขได้ หน้าตาเรียบขาวดำมีสีแดงเน้น">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#d9d9d9,#2e2e2e);--field:light-dark(#f4f4f4,#1a1a1a);--red:#e4002b;--desk:light-dark(#ececec,#1b1b1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sarabun,"Noto Sans Thai",Tahoma,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px max(16px,3vw);border-top:6px solid var(--ink);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0;font-weight:800}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;font-weight:500}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5;cursor:wait}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media(min-width:1000px){main{grid-template-columns:440px minmax(0,1fr);height:calc(100% - 79px)}main>section{overflow:auto}}
+#form{padding:8px max(16px,2vw) 40px;border-right:1px solid var(--line)}
+fieldset{border:0;border-top:2px solid var(--ink);margin:18px 0 0;padding:10px 0 0}
+legend{font-weight:800;font-size:18px;padding-right:8px}
+label{display:block;font-size:13px;color:var(--grey);margin-top:8px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+textarea{resize:vertical;min-height:64px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.item .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.item button{min-height:44px;padding:0;border-color:var(--line);color:var(--grey);font-size:20px}
+.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:16px;min-height:44px}
+.chk input{width:22px;height:22px}
+#saved{list-style:none;margin:8px 0 0;padding:0}
+#saved li{display:flex;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+#saved li span{flex:1;font-size:15px}
+#saved li button{min-height:36px;padding:0 10px;font-size:14px}
+.hint{font-size:13px;color:var(--grey);margin:6px 0 0}
+#view{background:var(--desk);padding:20px max(16px,2vw) 48px}
+#stage{position:relative;max-width:900px;margin:0 auto}
+#paper{position:absolute;top:0;left:0;transform-origin:0 0;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+#msg{min-height:22px;font-size:14px;color:var(--grey);text-align:center;margin:0 0 10px}
+/* ---- the A4 sheet: always black on white ---- */
+.paper{width:794px;min-height:1123px;background:#fff;color:#111;padding:56px 56px 48px;font:14px/1.5 Sarabun,Tahoma,sans-serif;color-scheme:light}
+.paper .top{display:flex;justify-content:space-between;gap:24px;border-top:6px solid #111;padding-top:18px}
+.paper .seller{display:flex;gap:14px;max-width:60%}
+.paper .seller img{max-width:84px;max-height:84px;object-fit:contain}
+.paper .seller.col{flex-direction:column;gap:8px}
+.paper .seller img.wide{max-width:340px;max-height:84px;align-self:flex-start}
+.paper .seller b{font-size:18px;display:block;line-height:1.2;margin-bottom:4px}
+.paper .ttl{text-align:right}
+.paper .ttl h2{margin:0;font-size:34px;line-height:1;font-weight:800;color:#e4002b}
+.paper .ttl small{display:block;letter-spacing:.5px;color:#555;margin:2px 0 10px}
+.paper .meta{display:grid;grid-template-columns:auto auto;gap:2px 12px;justify-content:end;text-align:left}
+.paper .meta span:nth-child(odd){color:#666}
+.paper .cust{margin-top:22px;border-left:4px solid #e4002b;padding:4px 0 4px 14px}
+.paper .cust i{font-style:normal;color:#666}
+.paper .pre{white-space:pre-line}
+.paper table{width:100%;border-collapse:collapse;margin-top:22px}
+.paper th{background:#111;color:#fff;font-weight:700;padding:8px;text-align:left}
+.paper td{padding:8px;border-bottom:1px solid #ddd;vertical-align:top}
+.paper .r{text-align:right;white-space:nowrap}
+.paper .c{text-align:center}
+.paper .sum{display:flex;justify-content:space-between;gap:24px;margin-top:16px}
+.paper .words{flex:1;align-self:flex-start;background:#f3f3f3;padding:10px 12px;font-weight:700}
+.paper .words span{display:block;font-weight:400;color:#666;font-size:12px}
+.paper .tot{width:300px}
+.paper .tot div{display:flex;justify-content:space-between;padding:4px 0}
+.paper .tot .big{border-top:2px solid #111;border-bottom:2px solid #111;margin-top:4px;padding:8px 0;font-size:17px;font-weight:800}
+.paper .tot .big b{color:#e4002b}
+.paper .note{margin-top:22px}
+.paper .note b{display:block}
+.paper .sign{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:56px;text-align:center}
+.paper .sign div{border-top:1px solid #111;padding-top:6px}
+.paper .sign span{display:block;color:#666;font-size:13px}
+dialog{width:min(720px,100vw - 24px);max-height:calc(100% - 24px);padding:0;border:0;border-top:6px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.dh h2{margin:0;font-size:22px}
+.db{padding:4px 16px 16px}
+.bar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;margin-top:10px}
+#clist{list-style:none;margin:10px 0 0;padding:0}
+#clist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#clist .nm{font-weight:700;line-height:1.3}
+#clist .sub{font-size:13px;color:var(--grey)}
+#clist .pr{font-weight:700;text-align:right;white-space:nowrap}
+#clist .bt{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+#clist .bt button{min-height:40px;font-size:14px;padding:0 12px}
+#clist .empty{display:block;color:var(--grey);border:0}
+#cform{margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:8px}
+#cform h3{margin:0;font-size:17px}
+.g3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:0 8px}
+#cmsg{min-height:22px;font-size:14px;color:var(--grey);margin:8px 0 0}
+#cmsg button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
+.ft{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ft button,.ft label.btn{font-size:14px;display:inline-flex;align-items:center;margin:0;color:var(--ink)}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ใบเสนอราคา">
+</head>
+<body>
+<header>
+  <h1>ใบเสนอราคา</h1>
+  <div class="acts">
+    <button id="bInstall" type="button" hidden>ติดตั้งแอป</button>
+    <label class="btn" for="fOpen" style="display:inline-flex;align-items:center;margin:0;color:var(--ink);font-size:15px">เปิดไฟล์</label><input id="fOpen" type="file" accept=".pdf,.json,application/pdf,application/json" hidden>
+    <button id="bNew" type="button">ใบใหม่</button>
+    <button id="bSave" type="button">บันทึก</button>
+    <button id="bPdf" class="pri" type="button">ดาวน์โหลด PDF</button>
+  </div>
+</header>
+<main>
+<section id="form">
+  <fieldset><legend>เอกสาร</legend>
+    <div class="g2">
+      <div><label for="f-no">เลขที่</label><input id="f-no" data-p="no"></div>
+      <div><label for="f-date">วันที่</label><input id="f-date" type="date" data-p="date"></div>
+      <div><label for="f-valid">ยืนราคา (วัน)</label><input id="f-valid" type="number" min="0" inputmode="numeric" data-p="valid"></div>
+      <div><label for="f-by">ผู้เสนอราคา</label><input id="f-by" data-p="by"></div>
+    </div>
+  </fieldset>
+  <fieldset><legend>ผู้ขาย (บริษัทของคุณ)</legend>
+    <label for="f-sname">ชื่อบริษัท / ร้าน / ชื่อ-นามสกุล</label><input id="f-sname" data-p="s.name">
+    <label for="f-saddr">ที่อยู่</label><textarea id="f-saddr" data-p="s.addr"></textarea>
+    <div class="g2">
+      <div><label for="f-stax">เลขผู้เสียภาษี หรือเลขบัตรประชาชน</label><input id="f-stax" data-p="s.tax"></div>
+      <div><label for="f-sphone">โทร</label><input id="f-sphone" data-p="s.phone"></div>
+    </div>
+    <label for="f-semail">อีเมล</label><input id="f-semail" data-p="s.email">
+    <label for="f-logo">โลโก้ (ไม่บังคับ)</label><input id="f-logo" type="file" accept="image/png,image/jpeg,image/webp">
+    <div class="acts" style="margin-top:6px"><button id="bCam" type="button">ใช้โลโก้ช่างไฟ</button><button id="bLogo" type="button">ลบโลโก้</button><button id="bLogoDl" type="button">ดาวน์โหลดโลโก้</button></div>
+    <label for="f-lname">ชื่อในโลโก้ (เว้นว่าง = ใช้ชื่อร้าน)</label><input id="f-lname" data-p="s.lname">
+    <label for="f-ltag">ข้อความใต้ชื่อ</label><input id="f-ltag" data-p="s.ltag">
+  </fieldset>
+  <fieldset><legend>ลูกค้า</legend>
+    <label for="f-cname">ชื่อลูกค้า / บริษัท</label><input id="f-cname" data-p="c.name">
+    <label for="f-caddr">ที่อยู่</label><textarea id="f-caddr" data-p="c.addr"></textarea>
+    <div class="g2">
+      <div><label for="f-ctax">เลขประจำตัวผู้เสียภาษี</label><input id="f-ctax" data-p="c.tax"></div>
+      <div><label for="f-cphone">โทร</label><input id="f-cphone" data-p="c.phone"></div>
+    </div>
+    <label for="f-ccontact">ผู้ติดต่อ</label><input id="f-ccontact" data-p="c.contact">
+  </fieldset>
+  <fieldset><legend>รายการ</legend>
+    <div id="items"></div>
+    <div class="g2" style="margin-top:10px"><button id="bCat" class="pri" type="button">เลือกจากคลังสินค้า</button><button id="bAdd" type="button">+ เพิ่มรายการเอง</button></div>
+  </fieldset>
+  <fieldset><legend>สรุปยอด</legend>
+    <div class="g2">
+      <div><label for="f-disc">ส่วนลด (บาท)</label><input id="f-disc" type="number" min="0" step="0.01" inputmode="decimal" data-p="disc"></div>
+      <div><label for="f-wht">หัก ณ ที่จ่าย</label>
+        <select id="f-wht" data-p="wht"><option value="0">ไม่หัก</option><option value="1">1%</option><option value="2">2%</option><option value="3">3%</option><option value="5">5%</option></select></div>
+    </div>
+    <label class="chk"><input id="f-vat" type="checkbox" data-p="vat"> คิดภาษีมูลค่าเพิ่ม 7%</label>
+    <p class="hint">ติ๊กเฉพาะเมื่อจดทะเบียน VAT แล้ว</p>
+    <label class="chk"><input id="f-inc" type="checkbox" data-p="inc"> ราคาสินค้ารวม VAT แล้ว</label>
+    <label for="f-note">หมายเหตุ / เงื่อนไข</label><textarea id="f-note" data-p="note" rows="4"></textarea>
+  </fieldset>
+  <fieldset><legend>ใบที่บันทึกไว้</legend>
+    <ul id="saved"></ul>
+    <p class="hint">บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น</p>
+  </fieldset>
+</section>
+<section id="view">
+  <p id="msg">ข้อมูลตัวอย่าง แก้ไขได้ทางซ้าย</p>
+  <div id="stage"><div id="paper" class="paper"></div></div>
+</section>
+</main>
+
+<dialog id="cat" aria-labelledby="catT">
+  <div class="dh"><h2 id="catT">คลังสินค้า / บริการ</h2><button id="cClose" type="button">ปิด</button></div>
+  <div class="db">
+    <div class="bar"><div><label for="cq">ค้นหา</label><input id="cq" type="search" placeholder="เช่น ปลั๊ก, เบรกเกอร์"></div>
+      <div><label for="ccat">หมวด</label><select id="ccat"></select></div></div>
+    <p id="cmsg"></p>
+    <ul id="clist"></ul>
+    <form id="cform"><h3 id="cfT">เพิ่มสินค้า/บริการใหม่</h3>
+      <label for="c-d">ชื่อรายการ</label><input id="c-d" required>
+      <div class="g3"><div><label for="c-u">หน่วย</label><input id="c-u" list="units"></div>
+        <div><label for="c-p">ราคา/หน่วย</label><input id="c-p" type="number" min="0" step="any" inputmode="decimal"></div>
+        <div><label for="c-c">หมวด</label><input id="c-c" list="cats"></div></div>
+      <datalist id="units"><option>จุด</option><option>เมตร</option><option>ชุด</option><option>ตัว</option><option>งาน</option><option>ครั้ง</option><option>ม้วน</option></datalist><datalist id="cats"></datalist>
+      <div class="ft"><button class="pri" type="submit" id="cfSave">เพิ่มเข้าคลัง</button><button type="button" id="cfCancel" hidden>ยกเลิกแก้ไข</button></div>
+    </form>
+    <div class="ft"><button id="cFromQ" type="button">เก็บรายการในใบนี้เข้าคลัง</button><button id="cExp" type="button">ส่งออก CSV</button>
+      <label class="btn" for="cImp">นำเข้า CSV</label><input id="cImp" type="file" accept=".csv,text/csv" hidden></div>
+    <p class="hint">คลังเก็บไว้ในเบราว์เซอร์นี้ ใช้ ส่งออก CSV เพื่อสำรองหรือย้ายเครื่อง · ราคาเริ่มต้นเป็นค่ากลางของราคาตลาดที่พบตามเว็บช่างและร้านติดตั้ง (ธ.ค. 2569 ยังไม่รวม VAT) ช่วงราคาแสดงไว้ใต้ชื่อ ปรับให้ตรงกับหน้างานและพื้นที่ของคุณ</p>
+  </div>
+</dialog>
+
+<script src="lib/html2canvas.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='quote-draft-v1',LIST='quote-list-v1';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const sample=()=>({no:'QT-'+today().slice(0,7).replace('-','')+'-001',date:today(),valid:30,by:'สมชาย ใจดี',
+  s:{name:'ร้านช่างไฟ ตัวอย่าง',ltag:'ELECTRICAL SERVICE',lname:'',addr:'123 ถนนสุขุมวิท แขวงคลองเตย\nเขตคลองเตย กรุงเทพฯ 10110',tax:'0105555555555',phone:'02-555-0123',email:'sales@example.co.th',logo:''},
+  c:{name:'บริษัท ลูกค้า จำกัด',addr:'45 ถนนพหลโยธิน แขวงจตุจักร\nเขตจตุจักร กรุงเทพฯ 10900',tax:'0105555000000',phone:'02-555-0456',contact:'คุณวิภา'},
+  items:[{d:'เดินสายไฟใหม่ทั้งหลัง (บ้าน 2 ชั้น)',q:1,u:'งาน',p:25000},{d:'ติดตั้งตู้ควบคุมไฟฟ้า (Consumer Unit) พร้อมกันดูด',q:1,u:'ชุด',p:3500},{d:'ติดตั้งปลั๊กและสวิตช์',q:20,u:'จุด',p:150}],
+  disc:500,vat:true,inc:false,wht:0,note:'ชำระมัดจำ 50% เมื่อยืนยันสั่งงาน ส่วนที่เหลือชำระเมื่อส่งมอบงาน\nโอนเข้าบัญชี ธนาคารตัวอย่าง เลขที่ 000-0-00000-0'});
+const blank=()=>{const d=sample();return{...d,no:'',by:d.by,c:{name:'',addr:'',tax:'',phone:'',contact:''},items:[{d:'',q:1,u:'',p:0}],disc:0,note:d.note,s:st?st.s:d.s}};
+const load=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+let st=null;st=load(KEY,null)||sample();
+
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const money=v=>n(v).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const thDate=s=>{if(!s)return '';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})};
+const addDays=(s,k)=>{if(!s)return '';const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n(k));return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+
+// จำนวนเงินเป็นตัวอักษรภาษาไทย
+const D=['','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'],P=['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+const six=s=>{let r='';const L=s.length;for(let i=0;i<L;i++){const d=+s[i],p=L-i-1;if(!d)continue;
+  if(p===0&&d===1&&L>1&&/[1-9]/.test(s.slice(0,-1)))r+='เอ็ด';else if(p===1&&d===2)r+='ยี่';else if(p===1&&d===1)r+='';else r+=D[d];r+=P[p]}return r};
+const conv=s=>{s=s.replace(/^0+/,'');if(!s)return '';if(s.length>6)return conv(s.slice(0,-6))+'ล้าน'+six(s.slice(-6).replace(/^0+/,''));return six(s)};
+const bahtText=v=>{const [b,s]=Math.abs(n(v)).toFixed(2).split('.');const bt=conv(b);
+  if(s==='00')return (bt||'ศูนย์')+'บาทถ้วน';return (bt?bt+'บาท':'')+conv(s)+'สตางค์'};
+
+const calc=()=>{const sub=st.items.reduce((a,i)=>a+n(i.q)*n(i.p),0);const disc=Math.min(n(st.disc),sub);const after=sub-disc;
+  let base=after,vat=0;if(st.vat){if(st.inc){base=after/1.07;vat=after-base}else vat=after*0.07}
+  const total=base+vat;const wht=base*n(st.wht)/100;return{sub,disc,after,base,vat,total,wht,pay:total-wht}};
+
+const paper=$('#paper');
+function render(){
+  const t=calc(),s=st.s,c=st.c;
+  const rows=st.items.map((i,k)=>`<tr><td class="c">${k+1}</td><td>${esc(i.d)}</td><td class="r">${esc(n(i.q).toLocaleString('th-TH'))}</td><td>${esc(i.u)}</td><td class="r">${money(i.p)}</td><td class="r">${money(n(i.q)*n(i.p))}</td></tr>`).join('');
+  const line=(a,b,cls='')=>`<div class="${cls}"><span>${a}</span><span>${b}</span></div>`;
+  const wide=s.logoKind==='elec'&&!!s.logo;
+  paper.innerHTML=`
+  <div class="top">
+    <div class="seller${wide?' col':''}">${s.logo?`<img class="${wide?'wide':''}" src="${esc(s.logo)}" alt="">`:''}
+      <div>${wide?'':`<b>${esc(s.name)}</b>`}<div class="pre">${esc(s.addr)}</div>
+      ${s.tax?`<div>เลขประจำตัวผู้เสียภาษี ${esc(s.tax)}</div>`:''}
+      <div>${[s.phone&&'โทร '+esc(s.phone),esc(s.email)].filter(Boolean).join(' · ')}</div></div></div>
+    <div class="ttl"><h2>ใบเสนอราคา</h2><small>QUOTATION</small>
+      <div class="meta"><span>เลขที่</span><b>${esc(st.no)}</b><span>วันที่</span><span>${esc(thDate(st.date))}</span>
+      ${n(st.valid)?`<span>ยืนราคาถึง</span><span>${esc(thDate(addDays(st.date,st.valid)))}</span>`:''}</div></div>
+  </div>
+  <div class="cust"><i>เสนอราคาให้</i><br><b>${esc(c.name)}</b><div class="pre">${esc(c.addr)}</div>
+    ${c.tax?`<div>เลขประจำตัวผู้เสียภาษี ${esc(c.tax)}</div>`:''}
+    <div>${[c.contact&&'ผู้ติดต่อ '+esc(c.contact),c.phone&&'โทร '+esc(c.phone)].filter(Boolean).join(' · ')}</div></div>
+  <table><thead><tr><th class="c" style="width:44px">ลำดับ</th><th>รายการ</th><th class="r" style="width:70px">จำนวน</th><th style="width:60px">หน่วย</th><th class="r" style="width:110px">ราคา/หน่วย</th><th class="r" style="width:120px">จำนวนเงิน</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="sum blk">
+    <div class="words"><span>จำนวนเงิน (ตัวอักษร)</span>${bahtText(t.total)}</div>
+    <div class="tot">${line('รวมเป็นเงิน',money(t.sub))}
+      ${t.disc?line('ส่วนลด','-'+money(t.disc))+line('ยอดหลังหักส่วนลด',money(t.after)):''}
+      ${st.vat?(st.inc?line('มูลค่าก่อนภาษี',money(t.base)):'')+line('ภาษีมูลค่าเพิ่ม 7%',money(t.vat)):''}
+      <div class="big"><span>ยอดรวมทั้งสิ้น</span><b>${money(t.total)}</b></div>
+      ${n(st.wht)?line('หัก ณ ที่จ่าย '+n(st.wht)+'%','-'+money(t.wht))+line('<b>ยอดชำระสุทธิ</b>','<b>'+money(t.pay)+'</b>'):''}
+    </div></div>
+  ${st.note?`<div class="note blk"><b>หมายเหตุ</b><div class="pre">${esc(st.note)}</div></div>`:''}
+  <div class="sign blk"><div>${esc(st.by)}<span>ผู้เสนอราคา · ${esc(s.name)}</span></div><div>&nbsp;<span>ผู้อนุมัติสั่งซื้อ · วันที่ ____/____/______</span></div></div>`;
+  fit();store(KEY,st);
+}
+
+// ---------- form ----------
+const get=p=>p.split('.').reduce((o,k)=>o?.[k],st);
+const set=(p,v)=>{const ks=p.split('.');const last=ks.pop();ks.reduce((o,k)=>o[k],st)[last]=v};
+function fillForm(){
+  document.querySelectorAll('[data-p]').forEach(el=>{const v=get(el.dataset.p);if(el.type==='checkbox')el.checked=!!v;else el.value=v??''});
+  drawItems();
+}
+function drawItems(){
+  $('#items').innerHTML=st.items.map((i,k)=>`<div class="item">
+    <div><label for="i-d-${k}">รายการที่ ${k+1}</label><input id="i-d-${k}" data-i="${k}" data-f="d" value="${esc(i.d)}">
+    <div class="nums"><div><label for="i-q-${k}">จำนวน</label><input id="i-q-${k}" type="number" min="0" step="any" inputmode="decimal" data-i="${k}" data-f="q" value="${esc(i.q)}"></div>
+    <div><label for="i-u-${k}">หน่วย</label><input id="i-u-${k}" data-i="${k}" data-f="u" value="${esc(i.u)}"></div>
+    <div><label for="i-p-${k}">ราคา/หน่วย</label><input id="i-p-${k}" type="number" min="0" step="any" inputmode="decimal" data-i="${k}" data-f="p" value="${esc(i.p)}"></div></div></div>
+    <button type="button" data-del="${k}" aria-label="ลบรายการที่ ${k+1}" title="ลบ">×</button></div>`).join('');
+}
+$('#form').addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.p){set(el.dataset.p,el.type==='checkbox'?el.checked:el.value);render();if(/^s\.(name|lname|ltag)$/.test(el.dataset.p)&&st.s.logoKind==='elec'&&!st.s.logoOff){clearTimeout(regenT);regenT=setTimeout(regen,250)}}
+  else if(el.dataset.i!=null){st.items[+el.dataset.i][el.dataset.f]=el.value;render()}});
+$('#form').addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.tagName==='SELECT'){set(e.target.dataset.p,e.target.type==='checkbox'?e.target.checked:e.target.value);render()}});
+$('#items').addEventListener('click',e=>{const k=e.target.dataset.del;if(k==null)return;st.items.splice(+k,1);if(!st.items.length)st.items.push({d:'',q:1,u:'',p:0});drawItems();render()});
+$('#bAdd').addEventListener('click',()=>{st.items.push({d:'',q:1,u:'',p:0});drawItems();render();$('#i-d-'+(st.items.length-1)).focus()});
+$('#f-logo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,300/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);st.s.logo=cv.toDataURL('image/png');st.s.logoOff=false;st.s.logoKind='upload';render()};img.src=r.result};r.readAsDataURL(f)});
+$('#bLogo').addEventListener('click',()=>{st.s.logo='';st.s.logoOff=true;$('#f-logo').value='';render()});
+
+// ---------- saved list ----------
+const msg=t=>{$('#msg').textContent=t};
+function drawSaved(){const L=load(LIST,[]);
+  $('#saved').innerHTML=L.length?L.map((q,k)=>`<li><span>${esc(q.no||'ไม่มีเลขที่')} · ${esc(q.c.name||'-')}</span><button type="button" data-open="${k}">เปิด</button><button type="button" data-rm="${k}">ลบ</button></li>`).join(''):'<li><span class="hint">ยังไม่มี</span></li>'}
+$('#bSave').addEventListener('click',()=>{const L=load(LIST,[]);const i=L.findIndex(q=>q.no&&q.no===st.no);const copy=JSON.parse(JSON.stringify(st));
+  if(i>=0)L[i]=copy;else L.unshift(copy);msg(store(LIST,L)?'บันทึกใบ '+(st.no||'')+' แล้ว':'บันทึกไม่ได้ในเบราว์เซอร์นี้');drawSaved()});
+$('#saved').addEventListener('click',e=>{const L=load(LIST,[]);const o=e.target.dataset.open,r=e.target.dataset.rm;
+  if(o!=null){st=JSON.parse(JSON.stringify(L[+o]));fillForm();render();msg('เปิดใบ '+(st.no||''))}
+  if(r!=null){L.splice(+r,1);store(LIST,L);drawSaved()}});
+$('#bNew').addEventListener('click',()=>{const L=load(LIST,[]);st=blank();
+  const nums=L.map(q=>(q.no||'').match(/(\d+)$/)).filter(Boolean).map(m=>+m[1]);const next=(nums.length?Math.max(...nums):0)+1;
+  st.no='QT-'+today().slice(0,7).replace('-','')+'-'+String(next).padStart(3,'0');fillForm();render();msg('ใบใหม่ — ข้อมูลผู้ขายคงไว้ให้');$('#f-cname').focus()});
+
+// ---------- preview scale ----------
+const stage=$('#stage');
+function fit(){const k=stage.clientWidth/794;paper.style.transform=`scale(${k})`;stage.style.height=paper.offsetHeight*k+'px'}
+const ro=new ResizeObserver(fit);ro.observe(stage);
+
+// ---------- บันทึก/แชร์ไฟล์ ----------
+async function saveFile(blob,name,type){
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform));
+  if(mobile&&navigator.canShare){try{const f=new File([blob],name,{type});
+    if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return 'shared'}}
+    catch(e){if(e&&e.name==='AbortError')return 'cancel'}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return 'saved'}
+// ---------- PDF ----------
+async function makePdf(){
+  await document.fonts.ready;
+  const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0;width:794px';
+  const clone=paper.cloneNode(true);clone.removeAttribute('id');clone.style.cssText='';holder.appendChild(clone);document.body.appendChild(holder);
+  const top=clone.getBoundingClientRect().top,S=2;
+  const cuts=[...clone.querySelectorAll('tbody tr,.blk,thead')].map(el=>(el.getBoundingClientRect().bottom-top)*S);
+  const canvas=await html2canvas(clone,{scale:S,backgroundColor:'#ffffff',useCORS:true,logging:false});
+  holder.remove();
+  const pdf=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+  pdf.setProperties({title:'Quotation '+String(st.no||'').replace(/[^\x20-\x7e]/g,''),keywords:'QDATA:'+toB64(packQuote())});
+  const pxmm=canvas.width/210,pagePx=297*pxmm,marg=14*pxmm;
+  // เนื้อหาเกินหน้าเดียวนิดหน่อย: ย่อให้พอดีหน้าเดียว แทนการขึ้นหน้าว่างที่มีเศษเส้น
+  if(canvas.height<=pagePx*1.1){const k=Math.min(1,pagePx/canvas.height);
+    pdf.addImage(canvas.toDataURL('image/jpeg',.92),'JPEG',(210-210*k)/2,0,210*k,canvas.height/pxmm*k);return pdf.output('blob')}
+  let y=0,first=true;
+  while(y<canvas.height-6*pxmm){
+    const off=first?0:marg,room=pagePx-off-(first?0:marg);
+    let end=y+room;
+    if(end<canvas.height){const ok=cuts.filter(c=>c>y+room*.4&&c<=end);if(ok.length)end=Math.max(...ok)}else end=canvas.height;
+    const h=Math.ceil(end-y),pc=document.createElement('canvas');pc.width=canvas.width;pc.height=h;
+    const g=pc.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,pc.width,h);g.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+    if(!first)pdf.addPage();
+    pdf.addImage(pc.toDataURL('image/jpeg',.92),'JPEG',0,off/pxmm,210,h/pxmm);
+    y=end;first=false;
+  }
+  return pdf.output('blob');
+}
+$('#bPdf').addEventListener('click',async()=>{
+  const b=$('#bPdf');b.disabled=true;msg('กำลังสร้าง PDF…');
+  try{
+    if(!window.html2canvas||!window.jspdf)throw{message:'โหลดตัวสร้าง PDF ไม่สำเร็จ ลองรีเฟรชหน้า'};
+    const blob=await makePdf();const name='ใบเสนอราคา-'+(st.no||'ไม่มีเลขที่').replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
+    const dl=window.claude?.use?await window.claude.use('downloads'):null;
+    if(dl){await dl.save({filename:name,data:blob});msg('ดาวน์โหลด '+name+' แล้ว')}
+    else{const r=await saveFile(blob,name,'application/pdf');msg(r==='shared'?'ส่ง '+name+' แล้ว':r==='cancel'?'ยกเลิกการส่ง':'ดาวน์โหลด '+name+' แล้ว')}
+  }catch(e){msg(e?.code==='declined'?'ยกเลิกการดาวน์โหลด':'สร้าง PDF ไม่สำเร็จ: '+(e?.message||e))}
+  finally{b.disabled=false}
+});
+
+// ---------- โลโก้ช่างไฟ ----------
+const CAM='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="600" height="600"><defs><linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16243d"/><stop offset="1" stop-color="#050a14"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff36b"/><stop offset=".55" stop-color="#ffd000"/><stop offset="1" stop-color="#ff8a00"/></linearGradient><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><pattern id="d" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".9" fill="#00e5ff" opacity=".22"/></pattern><clipPath id="c"><polygon points="100,20 169.3,60 169.3,140 100,180 30.7,140 30.7,60"/></clipPath></defs><polygon points="100,8 179.7,54 179.7,146 100,192 20.3,146 20.3,54" fill="url(#h)" stroke="#00e5ff" stroke-width="5" stroke-linejoin="round"/><rect width="200" height="200" fill="url(#d)" clip-path="url(#c)"/><polygon points="100,20 169.3,60 169.3,140 100,180 30.7,140 30.7,60" fill="none" stroke="#00e5ff" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="14 6"/><g fill="none" stroke="#00e5ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M42 100H60L68 92"/><path d="M158 100H142L134 108"/><path d="M52 66H72L82 76"/><path d="M148 134H128L120 126"/><path d="M58 138H72L80 130"/><path d="M146 64H132L124 72"/></g><g fill="#050a14" stroke="#00e5ff" stroke-width="2.6"><circle cx="42" cy="100" r="4.5"/><circle cx="158" cy="100" r="4.5"/><circle cx="52" cy="66" r="4.5"/><circle cx="148" cy="134" r="4.5"/><circle cx="58" cy="138" r="4.5"/><circle cx="146" cy="64" r="4.5"/></g><path d="M112 34L66 110H95L83 166L136 86H106L123 34Z" fill="#ffc400" filter="url(#gl)" opacity=".75"/><path d="M112 34L66 110H95L83 166L136 86H106L123 34Z" fill="url(#b)" stroke="#fff8c2" stroke-width="2" stroke-linejoin="round"/><path d="M112 40L74 104" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/></svg>';
+const badge=()=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(CAM)});
+const camLogo=async()=>{
+  const img=await badge();
+  try{await Promise.all([document.fonts.load('700 72px Kanit'),document.fonts.load('500 26px Kanit')])}catch(e){}
+  const name=((st.s.lname||'').trim()||(st.s.name||'').trim()||'ช่างไฟ');const tag=(st.s.ltag??'ELECTRICAL SERVICE').trim();
+  const F='Kanit,Sarabun,Tahoma,sans-serif',K=2,cv=document.createElement('canvas'),g=cv.getContext('2d');
+  let fs=76;g.font=`700 ${fs}px ${F}`;let w1=g.measureText(name).width;if(w1>560){fs=Math.max(36,fs*560/w1);g.font=`700 ${fs}px ${F}`;w1=g.measureText(name).width}
+  g.font=`500 24px ${F}`;if('letterSpacing' in g)g.letterSpacing='4px';const w2=tag?g.measureText(tag).width:0;
+  const tw=Math.max(w1,w2+26),W=200+30+tw+12,H=200;cv.width=W*K;cv.height=H*K;g.scale(K,K);
+  g.drawImage(img,0,0,200,200);const x=230;
+  g.font=`700 ${fs}px ${F}`;if('letterSpacing' in g)g.letterSpacing='0px';g.fillStyle='#0b1630';g.textBaseline='alphabetic';g.fillText(name,x,tag?112:122);
+  if(tag){g.strokeStyle='#00c2e0';g.lineWidth=3;g.lineCap='round';g.beginPath();g.moveTo(x+2,134);g.lineTo(x+tw-14,134);g.stroke();
+    g.fillStyle='#fff';g.beginPath();g.arc(x+tw-8,134,5,0,7);g.fill();g.stroke();
+    g.font=`500 24px ${F}`;if('letterSpacing' in g)g.letterSpacing='4px';g.fillStyle='#0089a8';g.fillText(tag,x+2,172)}
+  return cv.toDataURL('image/png')};
+let regenT;const regen=()=>camLogo().then(u=>{st.s.logo=u;st.s.logoKind='elec';render()}).catch(()=>{});
+$('#bLogoDl').addEventListener('click',async()=>{if(!st.s.logo){msg('ยังไม่มีโลโก้');return}
+  const bin=atob(st.s.logo.split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const blob=new Blob([u8],{type:'image/png'});const name='โลโก้-'+((st.s.lname||st.s.name||'ร้าน').trim().replace(/[\\/:*?"<>|]/g,'-'))+'.png';
+  try{const dl=window.claude?.use?await window.claude.use('downloads'):null;
+    if(dl)await dl.save({filename:name,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}msg('ดาวน์โหลด '+name+' แล้ว')}
+  catch(e){msg(e?.code==='declined'?'ยกเลิกการดาวน์โหลด':'ดาวน์โหลดไม่สำเร็จ')}});
+$('#bCam').addEventListener('click',()=>camLogo().then(u=>{st.s.logo=u;st.s.logoOff=false;st.s.logoKind='elec';$('#f-logo').value='';render()}));
+// ---------- คลังสินค้า ----------
+const CATK='quote-catalog-v1';
+const seedCat=()=>[
+ ['ติดตั้งจุดปลั๊ก 3 รู มีสายดิน (รวมวัสดุ เดินตีกิ๊บ)','จุด',1200,'งานไฟฟ้า','ตลาด 900–2,200'],
+ ['ติดตั้งจุดไฟพร้อมสวิตช์ (รวมวัสดุ เดินตีกิ๊บ)','จุด',800,'งานไฟฟ้า','ตลาด 700–1,000'],
+ ['ค่าแรงเดินสายไฟ ตีกิ๊บ/ท่อลอย (ไม่รวมวัสดุ)','จุด',350,'งานไฟฟ้า','ตลาด 250–450'],
+ ['ค่าแรงเดินสายไฟ ฝังผนังร้อยท่อ (ไม่รวมวัสดุ)','จุด',900,'งานไฟฟ้า','ตลาด 600–1,200'],
+ ['ติดตั้งตู้ควบคุมไฟฟ้า (Consumer Unit) ค่าแรง','ตัว',1000,'งานไฟฟ้า','ตลาด 550–1,500'],
+ ['ติดตั้งเครื่องทำน้ำอุ่น พร้อมเดินไฟ สายดิน และเบรกเกอร์','จุด',1300,'งานไฟฟ้า','ตลาด 1,200–1,500'],
+ ['เดินจุดไฟแอร์ พร้อมเบรกเกอร์แยก (รวมวัสดุ)','จุด',2000,'งานไฟฟ้า','ตลาด 1,500–2,800'],
+ ['ติดตั้งเบรกเกอร์ปั๊มน้ำ','ตัว',350,'งานไฟฟ้า','ตลาด ~350'],
+ ['เดินสายไฟในท่อ PVC','เมตร',75,'งานเดินสาย','ตลาด 50–100'],
+ ['เดินสายไฟในท่อ EMT','เมตร',115,'งานเดินสาย','ตลาด 80–150'],
+ ['เดินเมนไฟใหม่ (ระยะไม่เกิน 10 เมตร รวมสาย)','งาน',1500,'งานเดินสาย','ตลาด ~1,500'],
+ ['ค่าแรงช่างไฟฟ้า รายวัน','วัน',1000,'ค่าแรง','ตลาด 600–1,500'],
+ ['ค่าแรงติดตั้งกล้องวงจรปิด จุดสูงไม่เกิน 3 ม. (ไม่รวมอุปกรณ์)','จุด',1500,'กล้องวงจรปิด','ตลาด 1,500–4,000'],
+ ['ค่าแรงติดตั้งกล้องวงจรปิด จุดสูง/ผนังคอนกรีต (ไม่รวมอุปกรณ์)','จุด',2500,'กล้องวงจรปิด','ตลาด 1,500–4,000'],
+ ['ติดตั้งกล้อง IP เดินสาย LAN พร้อมตั้งค่า (ลูกค้าเตรียมอุปกรณ์)','จุด',3500,'กล้องวงจรปิด','ตลาด ~3,500'],
+ ['เดินสายกล้องส่วนที่เกินระยะ (รวมท่อ)','เมตร',50,'กล้องวงจรปิด','ตลาด ~50'],
+ ['ชุดกล้อง Analog 4 ตัว + DVR + HDD พร้อมติดตั้ง ดูผ่านมือถือ (สายไม่เกิน 20 ม./จุด)','ชุด',11900,'กล้องวงจรปิด','ตลาด เริ่ม 11,900'],
+ ['ชุดกล้อง IP 4 ตัว + NVR + HDD พร้อมติดตั้ง ดูผ่านมือถือ (สายไม่เกิน 20 ม./จุด)','ชุด',18500,'กล้องวงจรปิด','ตลาด เริ่ม 18,500']]
+ .map(([d,u,p,cat,r],i)=>({id:'m'+i,d,u,p,cat,r}));
+const SEEDV=2;
+let cat=load(CATK,null);
+if(!Array.isArray(cat)){cat=seedCat();store(CATK,cat);store(CATK+'-seed',SEEDV)}
+else if(load(CATK+'-seed',1)<SEEDV){const mine=cat.filter(c=>!/^s\d+$/.test(c.id));cat=[...seedCat().filter(x=>!mine.some(c=>c.d===x.d)),...mine];store(CATK,cat);store(CATK+'-seed',SEEDV)}
+let editId=null;
+const saveCat=()=>store(CATK,cat);
+const dlg=$('#cat');
+const cmsg=(t,undo)=>{const m=$('#cmsg');m.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.textContent='เลิกทำ';
+  b.onclick=()=>{cat.splice(undo.i,0,undo.it);saveCat();drawCat();cmsg('กู้คืนแล้ว')};m.appendChild(b)}};
+const cats=()=>[...new Set(cat.map(c=>c.cat).filter(Boolean))];
+const uid=k=>'c'+Date.now().toString(36)+(k||'')+Math.random().toString(36).slice(2,5);
+function drawCat(){
+  const cs=cats(),sel=$('#ccat'),cur=sel.value;
+  sel.innerHTML='<option value="">ทั้งหมด ('+cat.length+')</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c)} (${cat.filter(x=>x.cat===c).length})</option>`).join('');
+  sel.value=cs.includes(cur)?cur:'';
+  $('#cats').innerHTML=cs.map(c=>`<option value="${esc(c)}">`).join('');
+  const q=$('#cq').value.trim().toLowerCase(),f=sel.value;
+  const L=cat.filter(c=>(!f||c.cat===f)&&(!q||(c.d+' '+c.cat+' '+c.u).toLowerCase().includes(q)));
+  $('#clist').innerHTML=L.length?L.map(c=>`<li><div><div class="nm">${esc(c.d)}</div><div class="sub">${esc(c.cat||'ไม่มีหมวด')} · ต่อ${esc(c.u||'หน่วย')}${c.r?' · '+esc(c.r):''}</div></div>
+    <div class="pr">${money(c.p)}</div>
+    <div class="bt"><button type="button" class="pri" data-use="${esc(c.id)}">+ ใส่ในใบ</button><button type="button" data-ed="${esc(c.id)}">แก้ไข</button><button type="button" data-rmc="${esc(c.id)}">ลบ</button></div></li>`).join('')
+    :'<li class="empty">'+(cat.length?'ไม่พบรายการที่ค้นหา':'คลังยังว่าง เพิ่มรายการด้านล่างได้เลย')+'</li>';
+}
+const resetCF=()=>{editId=null;['#c-d','#c-u','#c-p'].forEach(k=>$(k).value='');$('#cfT').textContent='เพิ่มสินค้า/บริการใหม่';$('#cfSave').textContent='เพิ่มเข้าคลัง';$('#cfCancel').hidden=true};
+$('#bCat').addEventListener('click',()=>{drawCat();cmsg('');if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');$('#cq').focus()});
+$('#cClose').addEventListener('click',()=>dlg.close?dlg.close():dlg.removeAttribute('open'));
+$('#cq').addEventListener('input',drawCat);$('#ccat').addEventListener('change',drawCat);
+$('#clist').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  const id=t.dataset.use||t.dataset.ed||t.dataset.rmc,i=cat.findIndex(c=>c.id===id),c=cat[i];if(!c)return;
+  if(t.dataset.use){const last=st.items[st.items.length-1];const it={d:c.d,q:1,u:c.u,p:c.p};
+    const same=st.items.find(x=>x.d===c.d&&n(x.p)===n(c.p));
+    if(same){same.q=n(same.q)+1;cmsg('เพิ่มจำนวน "'+c.d+'" เป็น '+same.q)}
+    else{if(last&&!String(last.d).trim()&&!n(last.p))st.items[st.items.length-1]=it;else st.items.push(it);cmsg('ใส่ "'+c.d+'" ในใบแล้ว')}
+    drawItems();render()}
+  if(t.dataset.ed){editId=id;$('#c-d').value=c.d;$('#c-u').value=c.u;$('#c-p').value=c.p;$('#c-c').value=c.cat||'';$('#cfT').textContent='แก้ไขรายการ';$('#cfSave').textContent='บันทึกการแก้ไข';$('#cfCancel').hidden=false;$('#c-d').focus()}
+  if(t.dataset.rmc){cat.splice(i,1);saveCat();drawCat();cmsg('ลบ "'+c.d+'" แล้ว',{i,it:c})}});
+$('#cform').addEventListener('submit',e=>{e.preventDefault();const d=$('#c-d').value.trim();if(!d)return;
+  const v={d,u:$('#c-u').value.trim(),p:n($('#c-p').value),cat:$('#c-c').value.trim()};
+  const ed=editId&&cat.find(c=>c.id===editId);
+  if(ed){Object.assign(ed,v);cmsg('แก้ไข "'+d+'" แล้ว')}else{cat.unshift({id:uid(),...v});cmsg('เพิ่ม "'+d+'" เข้าคลังแล้ว')}
+  saveCat();resetCF();drawCat()});
+$('#cfCancel').addEventListener('click',resetCF);
+$('#cFromQ').addEventListener('click',()=>{let k=0;st.items.forEach(it=>{const d=String(it.d).trim();if(!d)return;const ex=cat.find(c=>c.d===d);
+  if(ex){ex.u=it.u;ex.p=n(it.p)}else{cat.unshift({id:uid(k),d,u:it.u,p:n(it.p),cat:''});k++}});
+  saveCat();drawCat();cmsg(k?'เก็บรายการใหม่ '+k+' รายการ (รายการที่มีอยู่แล้วอัปเดตราคาตามใบนี้)':'อัปเดตราคาตามใบนี้แล้ว')});
+const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+$('#cExp').addEventListener('click',async()=>{const txt='﻿'+['รายการ,หน่วย,ราคา,หมวด',...cat.map(c=>[c.d,c.u,c.p,c.cat].map(csvq).join(','))].join('\r\n');
+  try{const dl=window.claude?.use?await window.claude.use('downloads'):null;
+    if(dl)await dl.save({filename:'คลังสินค้า.csv',data:txt});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));a.download='คลังสินค้า.csv';a.click()}
+    cmsg('ส่งออก '+cat.length+' รายการแล้ว')}
+  catch(e){cmsg(e?.code==='declined'?'ยกเลิกการดาวน์โหลด':'ส่งออกไม่สำเร็จ')}});
+const parseCSV=t=>{const rows=[];let r=[],f='',q=false;t=t.replace(/^﻿/,'');
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch==='"')q=true;else if(ch===','){r.push(f);f=''}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=ch}
+  if(f||r.length){r.push(f);rows.push(r)}return rows.filter(x=>x.some(v=>v.trim()))};
+$('#cImp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{let rows=parseCSV(t);
+  if(rows[0]&&isNaN(parseFloat(String(rows[0][2]).replace(/,/g,''))))rows=rows.slice(1);
+  let a=0,u=0;rows.forEach((r,k)=>{const d=(r[0]||'').trim();if(!d)return;const v={d,u:(r[1]||'').trim(),p:n(String(r[2]||'').replace(/,/g,'')),cat:(r[3]||'').trim()};
+    const ex=cat.find(c=>c.d===d);if(ex){Object.assign(ex,v);u++}else{cat.push({id:uid(k),...v});a++}});
+  saveCat();drawCat();cmsg('นำเข้าใหม่ '+a+' รายการ อัปเดต '+u+' รายการ');e.target.value=''})});
+// ---------- เปิดไฟล์กลับมาแก้ไข (PDF จากโปรแกรมนี้ หรือ .json) ----------
+const toB64=str=>{const u=new TextEncoder().encode(str);let b='';for(let i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)};
+const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)};
+const packQuote=()=>{const c=JSON.parse(JSON.stringify(st));c.s.logo='';return JSON.stringify(c)};
+$('#fOpen').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{const buf=await f.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,64)).trim();let d;
+    if(/\.json$/i.test(f.name)||head.startsWith('{'))d=JSON.parse(new TextDecoder().decode(buf));
+    else{const m=/QDATA:([A-Za-z0-9+\/=]+)/.exec(new TextDecoder('latin1').decode(buf));
+      if(!m){msg('ไฟล์นี้ไม่มีข้อมูลให้แก้ไข ต้องเป็น PDF ที่สร้างจากโปรแกรมนี้ตั้งแต่เวอร์ชันนี้ขึ้นไป');return}
+      d=JSON.parse(fromB64(m[1]))}
+    if(!d||!Array.isArray(d.items)||!d.s||!d.c)throw 0;
+    const keepLogo=st.s.logo,kind=d.s.logoKind;
+    d.s.logo=kind==='upload'?(st.s.logoKind==='upload'?keepLogo:''):'';
+    if(kind==='upload'&&!d.s.logo){d.s.logoKind='';d.s.logoOff=true}
+    st=d;st.s.ltag??='ELECTRICAL SERVICE';st.s.lname??='';
+    fillForm();render();if(!st.s.logoOff&&st.s.logoKind!=='upload')regen();
+    msg('เปิดใบ '+(st.no||'')+' แล้ว แก้ไขได้เลย กด บันทึก เพื่อเก็บไว้');
+  }catch(err){msg('เปิดไฟล์ไม่ได้ ไฟล์อาจเสียหรือไม่ใช่ไฟล์จากโปรแกรมนี้')}
+  finally{e.target.value=''}});
+st.s.ltag??='ELECTRICAL SERVICE';st.s.lname??='';
+fillForm();drawSaved();render();
+if(!st.s.logoOff&&st.s.logoKind!=='upload')regen();
+document.fonts?.ready.then(fit);
+// ---------- แอป (PWA) ----------
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#bInstall').hidden=false});
+$('#bInstall').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('#bInstall').hidden=true});
+addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;msg('ติดตั้งแอปแล้ว')});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
