@@ -98,6 +98,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 #cmsg button{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
 .ft{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .ft button,.ft label.btn{font-size:14px;display:inline-flex;align-items:center;margin:0;color:var(--ink)}
+.fbtn{position:relative;display:inline-flex;overflow:hidden}
+.fbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:200px;margin:0;padding:0;border:0}
+.fbtn:focus-within button{outline:3px solid var(--red);outline-offset:2px}
+body.drag{outline:4px dashed var(--red);outline-offset:-8px}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none;left:0;top:0}
 @media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
 </style>
@@ -114,7 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <h1>ใบเสนอราคา</h1>
   <div class="acts">
     <button id="bInstall" type="button" hidden>ติดตั้งแอป</button>
-    <button id="bOpen" type="button">เปิดไฟล์</button><input id="fOpen" class="vh" type="file" tabindex="-1" aria-hidden="true">
+    <span class="fbtn"><button type="button" tabindex="-1" aria-hidden="true">เปิดไฟล์</button><input id="fOpen" type="file" aria-label="เปิดไฟล์ PDF หรือ .json" title="เปิดไฟล์"></span>
     <button id="bNew" type="button">ใบใหม่</button>
     <button id="bSave" type="button">บันทึก</button>
     <button id="bPdf" class="pri" type="button">ดาวน์โหลด PDF</button>
@@ -194,7 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
       <div class="ft"><button class="pri" type="submit" id="cfSave">เพิ่มเข้าคลัง</button><button type="button" id="cfCancel" hidden>ยกเลิกแก้ไข</button></div>
     </form>
     <div class="ft"><button id="cFromQ" type="button">เก็บรายการในใบนี้เข้าคลัง</button><button id="cExp" type="button">ส่งออก CSV</button>
-      <button id="bImp" type="button">นำเข้า CSV</button><input id="cImp" class="vh" type="file" accept=".csv,text/csv,text/plain" tabindex="-1" aria-hidden="true"></div>
+      <span class="fbtn"><button type="button" tabindex="-1" aria-hidden="true">นำเข้า CSV</button><input id="cImp" type="file" accept=".csv,text/csv,text/plain" aria-label="นำเข้า CSV" title="นำเข้า CSV"></span></div>
     <p class="hint">คลังเก็บไว้ในเบราว์เซอร์นี้ ใช้ ส่งออก CSV เพื่อสำรองหรือย้ายเครื่อง · ราคาเริ่มต้นเป็นค่ากลางของราคาตลาดที่พบตามเว็บช่างและร้านติดตั้ง (ธ.ค. 2569 ยังไม่รวม VAT) ช่วงราคาแสดงไว้ใต้ชื่อ ปรับให้ตรงกับหน้างานและพื้นที่ของคุณ</p>
   </div>
 </dialog>
@@ -470,9 +474,12 @@ $('#cImp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
 const toB64=str=>{const u=new TextEncoder().encode(str);let b='';for(let i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)};
 const fromB64=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)};
 const packQuote=()=>{const c=JSON.parse(JSON.stringify(st));c.s.logo='';return JSON.stringify(c)};
-$('#bOpen').addEventListener('click',()=>{msg('เลือกไฟล์ PDF ที่ดาวน์โหลดจากโปรแกรมนี้');$('#fOpen').click()});
-$('#bImp').addEventListener('click',()=>$('#cImp').click());
-$('#fOpen').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+$('#fOpen').addEventListener('change',e=>{const f=e.target.files[0];if(f)openFile(f).finally(()=>{e.target.value=''})});
+// ลากไฟล์มาวางบนหน้า (เช่น ลากจากแอปไฟล์บน iPad)
+addEventListener('dragover',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();document.body.classList.add('drag')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drag')});
+addEventListener('drop',e=>{const f=e.dataTransfer?.files?.[0];document.body.classList.remove('drag');if(!f)return;e.preventDefault();if(/\.csv$/i.test(f.name)){msg('ไฟล์ CSV ให้นำเข้าในหน้าคลังสินค้า');return}openFile(f)});
+async function openFile(f){
   try{const buf=await f.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,64)).trim();let d;
     if(/\.json$/i.test(f.name)||head.startsWith('{'))d=JSON.parse(new TextDecoder().decode(buf));
     else{const m=/QDATA:([A-Za-z0-9+\/=]+)/.exec(new TextDecoder('latin1').decode(buf));
@@ -485,8 +492,7 @@ $('#fOpen').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)
     st=d;st.s.ltag??='ELECTRICAL SERVICE';st.s.lname??='';
     fillForm();render();if(!st.s.logoOff&&st.s.logoKind!=='upload')regen();
     msg('เปิดใบ '+(st.no||'')+' แล้ว แก้ไขได้เลย กด บันทึก เพื่อเก็บไว้');
-  }catch(err){msg('เปิดไฟล์ไม่ได้ ไฟล์อาจเสียหรือไม่ใช่ไฟล์จากโปรแกรมนี้')}
-  finally{e.target.value=''}});
+  }catch(err){msg('เปิดไฟล์ไม่ได้ ไฟล์อาจเสียหรือไม่ใช่ไฟล์จากโปรแกรมนี้')}}
 st.s.ltag??='ELECTRICAL SERVICE';st.s.lname??='';
 fillForm();drawSaved();render();
 if(!st.s.logoOff&&st.s.logoKind!=='upload')regen();
