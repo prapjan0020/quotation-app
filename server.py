@@ -19,6 +19,8 @@ COLLS = {"q": "quotes.json", "c": "catalog.json"}
 ID_RE = re.compile(r"^[A-Za-z0-9_\-.~:@+]{1,120}$")
 MAX_BODY = 400_000
 LOCK = threading.Lock()
+FAILS = {}  # IP -> [จำนวนครั้งที่ใส่ PIN ผิด, เวลาเริ่มนับ]
+import time
 os.makedirs(DATA, exist_ok=True)
 
 
@@ -67,9 +69,24 @@ class Handler(SimpleHTTPRequestHandler):
             return None
         if parts[1:] == ["ping"]:
             return ("ping", None, None)
-        if PIN and not hmac.compare_digest(self.headers.get("X-Pin", ""), PIN):
-            self._json(401, {"error": "pin"})
-            return False
+        if PIN:
+            # ผ่าน Cloudflare Tunnel ใช้ IP จริงของผู้ใช้จาก CF-Connecting-IP
+            ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
+            now = time.time()
+            with LOCK:
+                n, t0 = FAILS.get(ip, (0, now))
+                if now - t0 > 900:
+                    n, t0 = 0, now
+                if n >= 10:
+                    self._json(429, {"error": "too many tries"})
+                    return False
+            if not hmac.compare_digest(self.headers.get("X-Pin", ""), PIN):
+                with LOCK:
+                    FAILS[ip] = (n + 1, t0)
+                self._json(401, {"error": "pin"})
+                return False
+            with LOCK:
+                FAILS.pop(ip, None)
         if len(parts) >= 2 and parts[1] in COLLS:
             ident = parts[2] if len(parts) == 3 else None
             if ident is not None and not ID_RE.match(ident):

@@ -7,6 +7,15 @@ services:
       - "8080:8080"
     environment:
       # ตั้ง PIN กันคนอื่นในวง Wi-Fi (ลบบรรทัดนี้ถ้าไม่ต้องการ)
-      - APP_PIN=1234
+      - APP_PIN=482915   # เปลี่ยนเป็นรหัสของคุณ อย่างน้อย 6 หลัก
     volumes:
       - ./data:/data
+
+  # ใช้งานจากนอกร้านผ่าน Cloudflare Tunnel (ถ้า NUC ยังไม่มี cloudflared)
+  # ใส่ token ของ tunnel ในไฟล์ .env: TUNNEL_TOKEN=xxxx  แล้วลบเครื่องหมาย # ด้านล่างออก
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     - TUNNEL_TOKEN=${TUNNEL_TOKEN}
