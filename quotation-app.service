@@ -1,0 +1,15 @@
+[Unit]
+Description=Quotation app (ใบเสนอราคา)
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/quotation-app
+Environment=PORT=8080
+Environment=APP_PIN=1234
+ExecStart=/usr/bin/python3 /opt/quotation-app/server.py
+Restart=always
+User=nobody
+Group=nogroup
+
+[Install]
+WantedBy=multi-user.target

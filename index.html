@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>โปรแกรมทำใบเสนอราคา</title>
-<meta name="claude:search" content="โปรแกรมทำใบเสนอราคา (Quotation maker) ภาษาไทย กรอกข้อมูลผู้ขาย ลูกค้า และรายการสินค้า แล้วเห็นตัวอย่างกระดาษ A4 ทันที คำนวณส่วนลด VAT 7% หัก ณ ที่จ่าย และจำนวนเงินตัวอักษรภาษาไทย มีโลโก้ช่างไฟสไตล์ไฮเทคสำเร็จรูปให้เลือกใช้ มีคลังสินค้าและบริการให้เลือกใส่ในใบ ดาวน์โหลดเป็น PDF ได้ และเปิด PDF กลับมาแก้ไขได้ หน้าตาเรียบขาวดำมีสีแดงเน้น">
+<meta name="claude:search" content="โปรแกรมทำใบเสนอราคา (Quotation maker) ภาษาไทย กรอกข้อมูลผู้ขาย ลูกค้า และรายการสินค้า แล้วเห็นตัวอย่างกระดาษ A4 ทันที คำนวณส่วนลด VAT 7% หัก ณ ที่จ่าย และจำนวนเงินตัวอักษรภาษาไทย มีโลโก้ช่างไฟสไตล์ไฮเทคสำเร็จรูปให้เลือกใช้ มีคลังสินค้าและบริการให้เลือกใส่ในใบ ซิงก์ใบที่บันทึกและคลังสินค้าข้ามเครื่องของเจ้าของ ดาวน์โหลดเป็น PDF ได้ และเปิด PDF กลับมาแก้ไขได้ หน้าตาเรียบขาวดำมีสีแดงเน้น">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@ body.drag{outline:4px dashed var(--red);outline-offset:-8px}
 </head>
 <body>
 <header>
-  <h1>ใบเสนอราคา</h1>
+  <h1>ใบเสนอราคา <small style="font-size:13px;font-weight:400;color:var(--grey)">เวอร์ชัน 17 ธ.ค. 69 · <span id="sync">เก็บในเครื่องนี้</span></small></h1>
   <div class="acts">
     <button id="bInstall" type="button" hidden>ติดตั้งแอป</button>
     <span class="fbtn"><button type="button" tabindex="-1" aria-hidden="true">เปิดไฟล์</button><input id="fOpen" type="file" aria-label="เปิดไฟล์ PDF หรือ .json" title="เปิดไฟล์"></span>
@@ -173,7 +173,7 @@ body.drag{outline:4px dashed var(--red);outline-offset:-8px}
   </fieldset>
   <fieldset><legend>ใบที่บันทึกไว้</legend>
     <ul id="saved"></ul>
-    <p class="hint">บันทึกไว้ในเบราว์เซอร์นี้เท่านั้น</p>
+    <p class="hint">เปิดจากเซิร์ฟเวอร์ในร้าน (NUC) ทุกเครื่องจะเห็นใบที่บันทึกและคลังสินค้าชุดเดียวกัน · กดดาวน์โหลด PDF จะบันทึกให้อัตโนมัติ</p>
   </fieldset>
 </section>
 <section id="view">
@@ -300,11 +300,13 @@ $('#bLogo').addEventListener('click',()=>{st.s.logo='';st.s.logoOff=true;$('#f-l
 const msg=t=>{$('#msg').textContent=t};
 function drawSaved(){const L=load(LIST,[]);
   $('#saved').innerHTML=L.length?L.map((q,k)=>`<li><span>${esc(q.no||'ไม่มีเลขที่')} · ${esc(q.c.name||'-')}</span><button type="button" data-open="${k}">เปิด</button><button type="button" data-rm="${k}">ลบ</button></li>`).join(''):'<li><span class="hint">ยังไม่มี</span></li>'}
-$('#bSave').addEventListener('click',()=>{const L=load(LIST,[]);const i=L.findIndex(q=>q.no&&q.no===st.no);const copy=JSON.parse(JSON.stringify(st));
-  if(i>=0)L[i]=copy;else L.unshift(copy);msg(store(LIST,L)?'บันทึกใบ '+(st.no||'')+' แล้ว':'บันทึกไม่ได้ในเบราว์เซอร์นี้');drawSaved()});
+function saveCurrent(auto){const L=load(LIST,[]);if(auto&&!st._id&&st.no&&L.some(q=>q.no===st.no))return false;const i=L.findIndex(q=>(st._id&&q._id===st._id)||(q.no&&q.no===st.no));
+  st.t=Date.now();if(i>=0&&L[i]._id)st._id=L[i]._id;const copy=JSON.parse(JSON.stringify(st));
+  if(i>=0)L.splice(i,1);L.unshift(copy);const ok=storeList(L);st._id=copy._id;store(KEY,st);drawSaved();return ok}
+$('#bSave').addEventListener('click',()=>{msg(saveCurrent()?'บันทึกใบ '+(st.no||'')+' แล้ว':'บันทึกไม่ได้ในเบราว์เซอร์นี้')});
 $('#saved').addEventListener('click',e=>{const L=load(LIST,[]);const o=e.target.dataset.open,r=e.target.dataset.rm;
   if(o!=null){st=JSON.parse(JSON.stringify(L[+o]));fillForm();render();msg('เปิดใบ '+(st.no||''))}
-  if(r!=null){L.splice(+r,1);store(LIST,L);drawSaved()}});
+  if(r!=null){L.splice(+r,1);storeList(L);drawSaved()}});
 $('#bNew').addEventListener('click',()=>{const L=load(LIST,[]);st=blank();
   const nums=L.map(q=>(q.no||'').match(/(\d+)$/)).filter(Boolean).map(m=>+m[1]);const next=(nums.length?Math.max(...nums):0)+1;
   st.no='QT-'+today().slice(0,7).replace('-','')+'-'+String(next).padStart(3,'0');fillForm();render();msg('ใบใหม่ — ข้อมูลผู้ขายคงไว้ให้');$('#f-cname').focus()});
@@ -353,7 +355,7 @@ $('#bPdf').addEventListener('click',async()=>{
   const b=$('#bPdf');b.disabled=true;msg('กำลังสร้าง PDF…');
   try{
     if(!window.html2canvas||!window.jspdf)throw{message:'โหลดตัวสร้าง PDF ไม่สำเร็จ ลองรีเฟรชหน้า'};
-    const blob=await makePdf();const name='ใบเสนอราคา-'+(st.no||'ไม่มีเลขที่').replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
+    saveCurrent(true);const blob=await makePdf();const name='ใบเสนอราคา-'+(st.no||'ไม่มีเลขที่').replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
     const dl=window.claude?.use?await window.claude.use('downloads'):null;
     if(dl){await dl.save({filename:name,data:blob});msg('ดาวน์โหลด '+name+' แล้ว')}
     else{const r=await saveFile(blob,name,'application/pdf');msg(r==='shared'?'ส่ง '+name+' แล้ว':r==='cancel'?'ยกเลิกการส่ง':'ดาวน์โหลด '+name+' แล้ว')}
@@ -412,7 +414,7 @@ let cat=load(CATK,null);
 if(!Array.isArray(cat)){cat=seedCat();store(CATK,cat);store(CATK+'-seed',SEEDV)}
 else if(load(CATK+'-seed',1)<SEEDV){const mine=cat.filter(c=>!/^s\d+$/.test(c.id));cat=[...seedCat().filter(x=>!mine.some(c=>c.d===x.d)),...mine];store(CATK,cat);store(CATK+'-seed',SEEDV)}
 let editId=null;
-const saveCat=()=>store(CATK,cat);
+const saveCat=()=>{store(CATK,cat);syncPush()};
 const dlg=$('#cat');
 const cmsg=(t,undo)=>{const m=$('#cmsg');m.textContent=t;if(undo){const b=document.createElement('button');b.type='button';b.textContent='เลิกทำ';
   b.onclick=()=>{cat.splice(undo.i,0,undo.it);saveCat();drawCat();cmsg('กู้คืนแล้ว')};m.appendChild(b)}};
@@ -493,6 +495,85 @@ async function openFile(f){
     fillForm();render();if(!st.s.logoOff&&st.s.logoKind!=='upload')regen();
     msg('เปิดใบ '+(st.no||'')+' แล้ว แก้ไขได้เลย กด บันทึก เพื่อเก็บไว้');
   }catch(err){msg('เปิดไฟล์ไม่ได้ ไฟล์อาจเสียหรือไม่ใช่ไฟล์จากโปรแกรมนี้')}}
+// ---------- ซิงก์ออนไลน์ (เก็บในบัญชี Claude ของผู้ใช้ เห็นได้เฉพาะเจ้าของ) ----------
+const SY={on:false,ready:{q:false,c:false},ref:{},remote:{q:new Map(),c:new Map()},busy:false,again:false};
+const syncTag=(t,ok)=>{const el=$('#sync');if(!el)return;el.textContent=t;el.dataset.ok=ok?'1':''};
+const safeId=s=>String(s||'').replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').replace(/^\.+$/,'_').slice(0,120);
+const cleanQ=q=>{const c=JSON.parse(JSON.stringify(q));if(c.s){if(c.s.logoKind!=='upload'||String(c.s.logo||'').length>150000)c.s.logo=''}return c};
+const qid=q=>q._id||(q._id=safeId(q.no)||('q'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)));
+function storeList(L){L.forEach(qid);const ok=store(LIST,L);syncPush();return ok}
+async function pushKind(k){
+  const local=k==='q'?load(LIST,[]):cat,R=SY.remote[k],coll=SY.ref[k],seen=new Set();
+  for(const it of local){const id=k==='q'?qid(it):safeId(it.id);if(!id)continue;seen.add(id);
+    const body=k==='q'?cleanQ(it):{...it},s=JSON.stringify(body);
+    if(R.get(id)!==s){await coll.doc(id).set(body);R.set(id,s)}}
+  for(const id of [...R.keys()])if(!seen.has(id)){await coll.doc(id).delete();R.delete(id)}
+  if(k==='q')store(LIST,local);
+}
+async function syncPush(){
+  if(!SY.on||!SY.ready.q||!SY.ready.c)return;
+  if(SY.busy){SY.again=true;return}
+  SY.busy=true;syncTag('กำลังซิงก์…',true);
+  try{do{SY.again=false;await pushKind('q');await pushKind('c')}while(SY.again);syncTag('ซิงก์กับเซิร์ฟเวอร์แล้ว',true)}
+  catch(e){syncTag(e?.code==='quota_exceeded'?'พื้นที่ออนไลน์เต็ม เก็บในเครื่องไว้ก่อน':'ซิงก์ไม่สำเร็จ เก็บในเครื่องไว้ก่อน',false)}
+  finally{SY.busy=false}
+}
+function onRemote(k,snap){
+  const R=new Map(),items=[];
+  snap.docs.forEach(d=>{const v=d.data();if(!v)return;const o=JSON.parse(JSON.stringify(v));
+    if(k==='q')o._id=d.id;else o.id=o.id||d.id;items.push(o);R.set(d.id,JSON.stringify(k==='q'?cleanQ(o):o))});
+  if(snap.metadata.fromCache)return; // รอคำตอบจริงจากเซิร์ฟเวอร์ก่อน
+  const first=!SY.ready[k];SY.remote[k]=R;
+  if(k==='q'){
+    const local=load(LIST,[]);
+    items.forEach(o=>{const l=local.find(x=>(x._id||safeId(x.no))===o._id);if(l&&l.s?.logo&&o.s&&!o.s.logo)o.s.logo=l.s.logo});
+    // ครั้งแรกของเครื่องนี้: ใบที่มีแค่ในเครื่อง ส่งขึ้นออนไลน์ด้วย
+    const extra=first?local.filter(x=>!R.has(x._id||safeId(x.no))):[];
+    const merged=[...extra,...items].sort((a,b)=>(b.t||0)-(a.t||0));
+    store(LIST,merged);drawSaved();
+  }else{
+    if(first&&!items.length){/* ออนไลน์ยังว่าง: ส่งคลังในเครื่องขึ้นไป */}
+    else{cat=items;store(CATK,cat);if(dlg.open)drawCat()}
+  }
+  SY.ready[k]=true;
+  if(SY.ready.q&&SY.ready.c){if(first)syncPush();else syncTag('ซิงก์กับเซิร์ฟเวอร์แล้ว',true)}
+}
+(async()=>{
+  if(!window.claude?.use)return;
+  syncTag('กำลังเชื่อมต่อ…',true);
+  try{
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const uid=db&&user?await user.id():null;
+    if(!db||!uid){syncTag('เก็บในเครื่องนี้เท่านั้น (ไม่ได้ล็อกอิน)',false);return}
+    SY.ref.q=db.collection('data/users/'+uid);SY.ref.c=db.collection('data/users/'+uid+'/lists/catalog');SY.on=true;
+    const slow=setTimeout(()=>{if(!(SY.ready.q&&SY.ready.c))syncTag('ยังเชื่อมต่อออนไลน์ไม่ได้ ใช้ข้อมูลในเครื่องไปก่อน',false)},10000);
+    const fail=e=>{clearTimeout(slow);SY.on=false;syncTag('ซิงก์ไม่ได้ เก็บในเครื่องนี้ไว้ก่อน',false)};
+    SY.ref.q.onSnapshot(s=>{onRemote('q',s);if(SY.ready.q&&SY.ready.c)clearTimeout(slow)},fail);
+    SY.ref.c.onSnapshot(s=>{onRemote('c',s);if(SY.ready.q&&SY.ready.c)clearTimeout(slow)},fail);
+  }catch(e){syncTag('เก็บในเครื่องนี้เท่านั้น',false)}
+})();
+// ---------- ซิงก์กับเซิร์ฟเวอร์ในร้าน (เมื่อเปิดจาก NUC ที่รัน server.py) ----------
+(async()=>{
+  if(window.claude?.use||!/^https?:$/.test(location.protocol))return;
+  let info;try{const r=await fetch('api/ping',{cache:'no-store'});if(!r.ok)return;info=await r.json();if(!info.ok)return}catch(e){return}
+  const PK='quote-server-pin';let pin='';try{pin=localStorage.getItem(PK)||''}catch(e){}
+  const api=async(method,url,body)=>{const r=await fetch(url,{method,cache:'no-store',headers:{'Content-Type':'application/json','X-Pin':pin},body:body?JSON.stringify(body):undefined});
+    if(r.status===401){const p=prompt('ใส่ PIN ของเซิร์ฟเวอร์');if(p==null)throw {code:'pin'};pin=p.trim();try{localStorage.setItem(PK,pin)}catch(e){}return api(method,url,body)}
+    if(!r.ok)throw {code:r.status===413?'quota_exceeded':'unavailable'};return r.json()};
+  const coll=name=>({
+    doc:id=>({set:b=>api('PUT','api/'+name+'/'+encodeURIComponent(id),b),delete:()=>api('DELETE','api/'+name+'/'+encodeURIComponent(id))}),
+    onSnapshot(next,err){let dead=false,last='';
+      const tick=async()=>{if(dead)return;try{const j=await api('GET','api/'+name);const s=JSON.stringify(j.items);
+          if(s!==last){last=s;next({docs:Object.entries(j.items).map(([id,v])=>({id,data:()=>v})),metadata:{fromCache:false}})}
+          else if(!SY.ready[name])next({docs:[],metadata:{fromCache:false}})}
+        catch(e){if(e?.code==='pin'){dead=true;err(e);return}syncTag('ต่อเซิร์ฟเวอร์ไม่ได้ ใช้ข้อมูลในเครื่องไปก่อน',false)}};
+      tick();const iv=setInterval(tick,15000);addEventListener('focus',tick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+      return()=>{dead=true;clearInterval(iv)}}});
+  syncTag('กำลังเชื่อมต่อเซิร์ฟเวอร์…',true);
+  SY.ref.q=coll('q');SY.ref.c=coll('c');SY.on=true;
+  const fail=()=>{SY.on=false;syncTag('ไม่ได้ใส่ PIN เก็บในเครื่องนี้เท่านั้น',false)};
+  SY.ref.q.onSnapshot(s=>onRemote('q',s),fail);SY.ref.c.onSnapshot(s=>onRemote('c',s),fail);
+})();
 st.s.ltag??='ELECTRICAL SERVICE';st.s.lname??='';
 fillForm();drawSaved();render();
 if(!st.s.logoOff&&st.s.logoKind!=='upload')regen();

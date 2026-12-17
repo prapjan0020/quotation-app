@@ -1,0 +1,12 @@
+services:
+  quotation:
+    build: .
+    container_name: quotation-app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # ตั้ง PIN กันคนอื่นในวง Wi-Fi (ลบบรรทัดนี้ถ้าไม่ต้องการ)
+      - APP_PIN=1234
+    volumes:
+      - ./data:/data
